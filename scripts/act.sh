@@ -10,7 +10,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-exec act push \
+exec act workflow_dispatch \
   -W .github/workflows/nextjs.yml \
   --job build \
   ${DOCS_SOURCE_TOKEN:+-s DOCS_SOURCE_TOKEN} \

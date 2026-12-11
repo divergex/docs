@@ -10,8 +10,8 @@
 name: Deploy docs to Pages
 
 on:
-  push:
-    branches: ["main"]
+  release:
+    types: [published]
 
   # A project repo fires this when its guides or examples change:
   #   POST /repos/divergex/docs/dispatches {"event_type": "docs-updated"}
@@ -68,7 +68,7 @@ jobs:
 
       - name: Check the export
         run: |
-          test -f out/docs/dxcore/index.html
+          test -f out/docs/dxcore.html
           test -f out/api/search
           test -f out/api/dxcore/dxcore/index.html
 

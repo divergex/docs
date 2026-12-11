@@ -69,7 +69,7 @@ The sync fails if a guide links to an `/api/...` page that is not in the
 tarball.
 
 dxcore publishes `api-docs.tar.gz` on a rolling `api-docs` release of
-`divergex/dxcore`, replaced on every push to `main`. The download needs no
+`divergex/dxcore`, replaced each time it is published. The download needs no
 token, so the project repo must be public.
 
 ## Develop
