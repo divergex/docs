@@ -1,7 +1,8 @@
+import projects from '../projects.json';
 import { docs } from 'collections/server';
 import { loader } from 'fumadocs-core/source';
 import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
-import { docsContentRoute, docsImageRoute, docsRoute } from './shared';
+import { docsContentRoute, docsImageRoute, docsRoute, gitConfig } from './shared';
 
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
@@ -34,4 +35,14 @@ export async function getLLMText(page: (typeof source)['$inferPage']) {
   return `# ${page.data.title} (${page.url})
 
 ${processed}`;
+}
+
+// Guides are synced from the project repos, so "view source" links point there.
+export function getPageSourceUrl(page: (typeof source)['$inferPage']) {
+  const [name, ...rest] = page.path.split('/');
+  const project = projects[name as keyof typeof projects];
+  if (!project) {
+    return `https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/content/docs/${page.path}`;
+  }
+  return `https://github.com/${project.repo}/blob/${project.ref}/${project.docs}/${rest.join('/')}`;
 }

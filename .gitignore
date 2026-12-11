@@ -24,3 +24,7 @@ yarn-error.log*
 .env*.local
 .vercel
 next-env.d.ts
+# synced from the project repos (see projects.json)
+/content/docs/*/
+/.cache
+/public/api/

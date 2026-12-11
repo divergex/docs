@@ -1,0 +1,12 @@
+{
+  "dxcore": {
+    "repo": "divergex/dxcore",
+    "ref": "main",
+    "docs": "docs",
+    "paths": ["crates/core/examples"],
+    "api": {
+      "url": "https://github.com/divergex/dxcore/releases/download/api-docs/api-docs.tar.gz",
+      "out": "target/doc"
+    }
+  }
+}

@@ -1,45 +1,119 @@
 # divergex-docs
 
-This is a Next.js application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+The Divergex documentation site: a [Fumadocs](https://fumadocs.dev) app (Next.js)
+that renders the guides of every Divergex project.
 
-Run development server:
+## Projects
 
-```bash
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
+`projects.json` lists them:
+
+```json
+{
+  "dxcore": {
+    "repo": "divergex/dxcore",
+    "ref": "main",
+    "docs": "docs",
+    "paths": ["crates/core/examples"],
+    "api": {
+      "url": "https://github.com/divergex/dxcore/releases/download/api-docs/api-docs.tar.gz",
+      "out": "target/doc"
+    }
+  }
+}
 ```
 
-Open http://localhost:3000 with your browser to see the result.
+- `docs`: directory in the project repo that holds the guides (`.mdx`, a
+  `meta.json` with `"root": true`, and any images).
+- `paths`: other directories the guides quote code from.
+- `ref`: branch or tag to build from.
+- `api.url`: the tarball with the project's API reference, published by its CI.
+- `api.out`: where a local checkout builds it, used by `--local ... --api`.
 
-## Explore
+To add a project, add an entry and follow the contract below.
 
-In the project, you can see:
+### What a project provides
 
-- `lib/source.ts`: Code for content source adapter, [`loader()`](https://fumadocs.dev/docs/headless/source-api) provides the interface to access your content.
-- `lib/layout.shared.tsx`: Shared options for layouts, optional but preferred to keep.
+```
+<project>/docs/
+  meta.json        { "title": "...", "root": true, "pages": ["index", ...] }
+  index.mdx        landing page
+  *.mdx            guides, with frontmatter `title` and `description`
+```
 
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | The route group for your landing page and other pages. |
-| `app/docs`                | The documentation layout and pages.                    |
-| `app/api/search/route.ts` | The Route Handler for search.                          |
+Plain `.md` files in `docs/` (a contributor README, for instance) are not synced.
 
-### Fumadocs MDX
+Code is quoted from the project's own compiled examples. A line
+inside a code fence
 
-A `source.config.ts` config file has been included, you can customise different options like frontmatter schema.
+````md
+```rust
+{{#include crates/core/examples/order_book.rs:setup}}
+```
+````
 
-Read the [Introduction](https://fumadocs.dev/docs/mdx) for further details.
+is replaced with the lines between `ANCHOR: setup` and `ANCHOR_END: setup`
+comments in that file (the whole file without `:setup`). The path is relative to
+the project's repository root, and the snippet is dedented.
 
-## Learn More
+Diagrams use ` ```mermaid ` fences. Links to other guides use relative file
+paths (`./exchange.mdx`).
 
-To learn more about Next.js and Fumadocs, take a look at the following
-resources:
+### API reference
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js
-  features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Fumadocs](https://fumadocs.dev) - learn about Fumadocs
+Each project builds its own API reference (rustdoc, odoc, Sphinx, ...) in its
+CI and publishes it as a tarball whose contents are the tool's output root.
+This site downloads it (`api.url`) and serves it at `/api/<project>/`, so
+guides link to it by path, for example
+`/api/dxcore/dxcore/trading/index.html` (project `dxcore`, crate `dxcore`).
+The sync fails if a guide links to an `/api/...` page that is not in the
+tarball.
+
+dxcore publishes `api-docs.tar.gz` on a rolling `api-docs` release of
+`divergex/dxcore`, replaced on every push to `main`. The download needs no
+token, so the project repo must be public.
+
+## Develop
+
+```bash
+pnpm install
+pnpm sync --api                 # clone every project (sparse, shallow), download its API docs
+pnpm dev                        # http://localhost:3000
+```
+
+`content/docs/<project>/` and `.cache/` are generated and git-ignored. Edit the
+guides in the project repo, not here.
+
+Use a checkout on disk instead of git, and only one project. With `--api`, a
+`--local` project contributes its own build (`api.out`, built by the project,
+for dxcore `scripts/docs.sh api`) instead of the published tarball:
+
+```bash
+pnpm sync --local dxcore=../dxcore --only dxcore --api
+pnpm sync --local dxcore=../dxcore --only dxcore --api --watch   # re-sync guides on every change
+```
+
+`--watch` mirrors only what changed, so the dev server reloads the edited page.
+It watches the project's `docs` directory and its `paths`, so editing a quoted
+example refreshes the guides that include it.
+
+Private repositories: set `GITHUB_TOKEN`. `DOCS_GIT_BASE` overrides
+`https://github.com`.
+
+## Build
+
+```bash
+pnpm sync --api && pnpm build
+```
+
+A project's CI should re-trigger this build when its guides or examples change.
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `projects.json` | Project manifest read by the sync script |
+| `scripts/sync-docs.mjs` | Copies guides in and expands `{{#include}}` |
+| `content/docs/index.mdx` | Platform-level pages (not owned by a project) |
+| `content/docs/<project>/` | Generated copy of a project's guides |
+| `lib/source.ts` | Content loader; edit links point at the project repo |
+| `components/mermaid.tsx` | Client-side Mermaid renderer |
