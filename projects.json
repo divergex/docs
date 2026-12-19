@@ -8,5 +8,11 @@
       "url": "https://github.com/divergex/dxcore/releases/download/api-docs/api-docs.tar.gz",
       "out": "target/doc"
     }
+  },
+  "dxforge": {
+    "repo": "divergex/dxforge",
+    "ref": "main",
+    "docs": "docs",
+    "paths": ["examples", "inbuilt"]
   }
 }
